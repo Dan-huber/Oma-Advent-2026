@@ -56,10 +56,6 @@ h1{margin:0;font-weight:normal;font-size:6.4cqw;line-height:1.1;color:#ffe0a2;te
 .halo.flick{animation:flick 1.9s infinite}
 @keyframes breathe{from{opacity:.45}to{opacity:.9}}
 @keyframes flick{0%{opacity:.55}18%{opacity:.8}33%{opacity:.6}52%{opacity:.95}70%{opacity:.65}86%{opacity:.85}100%{opacity:.55}}
-/* Nummernschild über falsch gemalten Zahlen im Hintergrundbild (Farbe je Anhänger) */
-.fix{position:absolute;left:10%;right:10%;top:28%;bottom:14%;border-radius:14%;display:grid;place-items:center;
- background:linear-gradient(var(--a),var(--b));box-shadow:0 0 3px 2px var(--a);
- font-size:5.8cqw;font-variant-numeric:lining-nums;color:#c69a55;text-shadow:0 1px 1px #000a;line-height:1}
 /* Anhänger: unsichtbare Fläche über dem gemalten Anhänger */
 .door{position:absolute;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;perspective:400px}
 .tag{position:absolute;inset:0;display:block;clip-path:polygon(16% 0,84% 0,100% 11%,100% 100%,0 100%,0 11%);
@@ -119,9 +115,6 @@ const TAGS=[,
  [242,352,37,80],[290,347,37,84],[338,346,38,81],[391,341,41,85],[445,336,42,86],[501,334,44,86],
  [242,452,37,80],[290,450,37,82],[338,450,39,82],[391,448,41,84],[445,447,42,85],[500,445,46,88],
  [242,552,37,78],[290,552,37,81],[338,552,39,84],[391,554,41,85],[445,555,42,87],[500,557,46,89]];
-// Im Hintergrundbild stehen auf diesen Anhängern falsche Zahlen – sie bekommen ein Schild in Anhängerfarbe
-const FIX={1:['#5d3321','#6a3d22'],2:['#232214','#2a2819'],3:['#753e27','#7c4522'],4:['#262016','#2e2918'],
- 7:['#42311e','#40321d'],13:['#47361e','#463622'],19:['#3f2e1a','#3d2e1a']};
 const test=new URLSearchParams(location.search).has('test');
 let sim=null, opened=new Set(), shown=0, flipped=0; // flipped = gerade aufgeklappter Anhänger
 try{opened=new Set(JSON.parse(localStorage.getItem('oma-adv-opened')||'[]'))}catch(e){}
@@ -134,7 +127,7 @@ function setImg(img,n){let i=0;img.onerror=()=>{if(++i<EXT.length)img.src=IMG(n,
 const stage=$('#stage');
 for(let n=1;n<=24;n++){const [x,y,w,h]=TAGS[n],b=document.createElement('button');b.className='door';b.dataset.n=n;
  Object.assign(b.style,{left:x/5.58+'%',top:y/10+'%',width:w/5.58+'%',height:h/10+'%'});
- b.innerHTML=(FIX[n]?`<span class="fix" style="--a:${FIX[n][0]};--b:${FIX[n][1]}">${n}</span>`:'')+`<span class="tag"><img alt=""><b>${n}</b></span>`;b.setAttribute('aria-label','Türchen '+n);stage.append(b)}
+ b.innerHTML=`<span class="tag"><img alt=""><b>${n}</b></span>`;b.setAttribute('aria-label','Türchen '+n);stage.append(b)}
 function render(){const c=cur();
  stage.querySelectorAll('.door').forEach(b=>{const n=+b.dataset.n,lock=n>c,op=!lock&&n===flipped,img=b.querySelector('img');
   b.classList.toggle('locked',lock);b.classList.toggle('open',op);b.classList.toggle('today',n===c&&!opened.has(n));if(op&&!img.getAttribute('src'))setImg(img,n)});
@@ -190,8 +183,12 @@ render();setInterval(render,60000);document.addEventListener('visibilitychange',
  const UP=new Path2D();poly(UP,[[250,165],[365,0],[379,0],[379,174],[250,195]]);poly(UP,[[391,0],[558,0],[558,150],[391,172]]);
  const PANES=new Path2D();PANES.addPath(UP);
  poly(PANES,[[248,232],[379,218],[379,690],[274,690],[264,645],[252,595],[248,595]]);poly(PANES,[[391,217],[558,200],[558,705],[391,692]]);
+ // linkes Fenster: Dachschräge, oberer Flügel und unterer Flügel neben dem Baum (Querbalken bei y≈335–385 bleibt frei)
+ poly(PANES,[[0,0],[239,0],[132,175],[0,107]]);
+ poly(PANES,[[0,168],[108,180],[130,196],[128,330],[112,356],[0,333]]);
+ poly(PANES,[[0,362],[104,386],[100,400],[74,500],[56,600],[44,660],[0,672]]);
  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,F=[];
- for(let i=0;i<(calm?30:140);i++)F.push({x:R(240,560),y:R(0,700),r:R(.9,2.3),v:R(.3,.9),p:R(0,6)});
+ for(let i=0;i<(calm?45:220);i++)F.push({x:R(-5,560),y:R(0,700),r:R(.9,2.3),v:R(.3,.9),p:R(0,6)});
  let star=null,next=performance.now()+R(1200,2500);
  (function frame(t){sx.setTransform(1,0,0,1,0,0);sx.clearRect(0,0,sc.width,sc.height);sx.setTransform(k,0,0,k,0,0);
   // Sternschnuppe
@@ -203,7 +200,7 @@ render();setInterval(render,60000);document.addEventListener('visibilitychange',
    s.x+=s.vx;s.y+=s.vy;if(++s.life>s.max){star=null;next=t+R(5000,11000)}}
   // Schnee
   sx.save();sx.clip(PANES);sx.fillStyle='rgba(255,255,255,.9)';sx.shadowColor='#fff';sx.shadowBlur=3*k;
-  for(const f of F){f.y+=f.v;f.x+=Math.sin(t/1800+f.p)*.15;if(f.y>702){f.y=-3;f.x=R(240,560)}sx.beginPath();sx.arc(f.x,f.y,f.r,0,7);sx.fill()}
+  for(const f of F){f.y+=f.v;f.x+=Math.sin(t/1800+f.p)*.15;if(f.y>702){f.y=-3;f.x=R(-5,560)}sx.beginPath();sx.arc(f.x,f.y,f.r,0,7);sx.fill()}
   sx.restore();
   // Anhänger aussparen, damit der Schnee dahinter fällt
   sx.globalCompositeOperation='destination-out';for(let n=1;n<=24;n++){const [x,y,w,h]=TAGS[n];sx.fillRect(x-2,y-2,w+4,h+4)}
