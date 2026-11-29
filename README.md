@@ -1,1 +1,1 @@
-Das ist der Adventskalender für meinen lieben Bruder Sidney
+Das ist der Adventskalender für meine liebe Oma
