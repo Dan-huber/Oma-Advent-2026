@@ -30,6 +30,22 @@ h1{margin:0;font-weight:normal;font-size:6.4cqw;line-height:1.1;color:#ffe0a2;te
 #sub{margin:1.4cqw 0 0;font-size:2.9cqw;color:#e4ecef;text-shadow:0 1px 3px #000}
 /* Schnee und Sternschnuppen hinter den Fensterscheiben */
 #sky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+/* Stern von Betlehem mit Schweif über der Krippe (Mitte bei Bild-px 60,626) */
+#bethlehem{position:absolute;left:10.75%;top:62.6%;width:0;height:0;pointer-events:none;mix-blend-mode:screen}
+#bethlehem i{position:absolute;display:block}
+#bethlehem .tail{right:0;top:-1.2cqw;width:21cqw;height:2.4cqw;transform-origin:100% 50%;transform:rotate(38deg);border-radius:50%;filter:blur(.3cqw);
+ background:linear-gradient(to left,#fffbe8 0,#ffe7a0cc 12%,#ffd27a55 45%,transparent);animation:tail 3.2s ease-in-out infinite alternate}
+#bethlehem .tail.t2{height:.9cqw;top:-.45cqw;width:26cqw;transform:rotate(33deg);opacity:.7;animation-delay:-1.6s}
+#bethlehem .core{left:-1.9cqw;top:-1.9cqw;width:3.8cqw;height:3.8cqw;border-radius:50%;
+ background:radial-gradient(circle,#fff 0,#fff6d0 30%,#ffd88066 60%,transparent 72%);animation:twinkle 2.4s ease-in-out infinite alternate}
+#bethlehem .ray{left:-.2cqw;width:.4cqw;background:linear-gradient(transparent,#fff8e0,transparent)}
+#bethlehem .ray.v{top:-4cqw;height:12cqw;background:linear-gradient(transparent,#fff8e0 33%,#fff8e099 60%,transparent)}
+#bethlehem .ray.h{top:-.2cqw;left:-3.6cqw;width:7.2cqw;height:.4cqw;background:linear-gradient(90deg,transparent,#fff8e0,transparent)}
+#bethlehem .glow{left:-8cqw;top:-8cqw;width:16cqw;height:16cqw;border-radius:50%;background:radial-gradient(closest-side,#ffe9a855,transparent);animation:breathe 3s ease-in-out infinite alternate}
+@keyframes twinkle{from{transform:scale(.85);opacity:.85}to{transform:scale(1.15);opacity:1}}
+@keyframes tail{from{opacity:.6}to{opacity:1}}
+/* fließendes Wasser im Bach der Krippe */
+#water{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:screen}
 /* Lichterkette am Baum, Laternenschein in der Krippe */
 #lights{position:absolute;inset:0;pointer-events:none}
 .lt{position:absolute;width:1.5cqw;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);mix-blend-mode:screen;
@@ -86,7 +102,8 @@ figcaption{margin-top:14px;font-size:1.25rem;color:#ffe0a2}
 <body>
 <div id="stage">
  <header><h1>Omas Adventskalender</h1><p id="sub"></p></header>
- <div id="lights"></div><canvas id="sky"></canvas>
+ <div id="lights"></div><canvas id="sky"></canvas><canvas id="water"></canvas>
+ <div id="bethlehem"><i class="glow"></i><i class="tail"></i><i class="tail t2"></i><i class="ray v"></i><i class="ray h"></i><i class="core"></i></div>
 </div>
 <div id="toast"></div>
 <div id="modal"><button id="x" aria-label="Schließen">✕</button><button class="nav" id="prev">‹</button><button class="nav" id="next">›</button>
@@ -191,6 +208,32 @@ render();setInterval(render,60000);document.addEventListener('visibilitychange',
   // Anhänger aussparen, damit der Schnee dahinter fällt
   sx.globalCompositeOperation='destination-out';for(let n=1;n<=24;n++){const [x,y,w,h]=TAGS[n];sx.fillRect(x-2,y-2,w+4,h+4)}
   sx.globalCompositeOperation='source-over';requestAnimationFrame(frame)})(0)}
+// Bach: Wellen-Glanzlichter fließen von der Brücke nach links unten (Bild-px 558×1000)
+{const wc=$('#water'),wx=wc.getContext('2d'),R=(a,b)=>a+Math.random()*(b-a);let k=1;
+ function wsize(){const r=devicePixelRatio||1,w=wc.clientWidth;wc.width=w*r;wc.height=wc.clientHeight*r;k=w/558*r}
+ wsize();addEventListener('resize',wsize);
+ // Mittellinie des Bachs und halbe Breite an jedem Punkt
+ const C=[[148,850],[150,877],[140,900],[120,913],[93,923],[60,933],[30,947],[0,958],[-12,963]],W=[17,15,13,12,11,11,12,13,13];
+ const seg=[];let tot=0;for(let i=1;i<C.length;i++){const d=Math.hypot(C[i][0]-C[i-1][0],C[i][1]-C[i-1][1]);seg.push(d);tot+=d}
+ // Punkt, Richtung und Breite an Position s (0…tot)
+ function at(s){let i=0;while(i<seg.length-1&&s>seg[i]){s-=seg[i];i++}const f=Math.min(s/seg[i],1),a=C[i],b=C[i+1],
+  dx=(b[0]-a[0])/seg[i],dy=(b[1]-a[1])/seg[i];return{x:a[0]+(b[0]-a[0])*f,y:a[1]+(b[1]-a[1])*f,dx,dy,w:W[i]+(W[i+1]-W[i])*f}}
+ // Ufer als Clip-Form
+ const bank=new Path2D(),L=[],Rt=[];for(let s=0;s<=tot;s+=4){const p=at(s);L.push([p.x-p.dy*p.w,p.y+p.dx*p.w]);Rt.push([p.x+p.dy*p.w,p.y-p.dx*p.w])}
+ [...L,...Rt.reverse()].forEach((q,i)=>i?bank.lineTo(...q):bank.moveTo(...q));bank.closePath();
+ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,P=[];
+ const add=s=>P.push({s,u:R(-.85,.85),v:R(.25,.5),len:R(3,8),a:R(.25,.6),ph:R(0,6)});
+ for(let i=0;i<(calm?12:55);i++)add(R(0,tot));
+ (function flow(t){wx.setTransform(1,0,0,1,0,0);wx.clearRect(0,0,wc.width,wc.height);wx.setTransform(k,0,0,k,0,0);
+  wx.save();wx.clip(bank);
+  // leichtes Schimmern der ganzen Wasserfläche
+  wx.fillStyle=`rgba(120,170,210,${.06+.03*Math.sin(t/700)})`;wx.fill(bank);
+  wx.lineCap='round';
+  for(const p of P){p.s+=calm?p.v*.3:p.v;if(p.s>tot){p.s=-p.len;p.u=R(-.85,.85)}
+   const q=at(Math.max(p.s,0)),off=p.u*q.w+Math.sin(t/400+p.ph)*1.2,x=q.x-q.dy*off,y=q.y+q.dx*off,
+    fade=Math.min(1,p.s/20,(tot-p.s)/30),a=p.a*Math.max(fade,0)*(.6+.4*Math.sin(t/250+p.ph));
+   wx.strokeStyle=`rgba(225,240,255,${a})`;wx.lineWidth=1.1;wx.beginPath();wx.moveTo(x,y);wx.lineTo(x+q.dx*p.len,y+q.dy*p.len);wx.stroke()}
+  wx.restore();requestAnimationFrame(flow)})(0)}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 })();
 </script>
