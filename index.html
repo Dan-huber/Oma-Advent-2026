@@ -105,8 +105,8 @@ const TAGS=[,
  [245,550,34,60],[290,550,40,82],[338,552,42,84],[391,555,42,84],[445,556,44,88],[500,556,44,90]];
 const test=new URLSearchParams(location.search).has('test');
 let sim=null, opened=new Set(), shown=0, flipped=0; // flipped = gerade aufgeklappter Anhänger
-try{opened=new Set(JSON.parse(localStorage.getItem('adv-opened')||'[]'))}catch(e){}
-const save=()=>{try{localStorage.setItem('adv-opened',JSON.stringify([...opened]))}catch(e){}};
+try{opened=new Set(JSON.parse(localStorage.getItem('oma-adv-opened')||'[]'))}catch(e){}
+const save=()=>{try{localStorage.setItem('oma-adv-opened',JSON.stringify([...opened]))}catch(e){}};
 // Aktueller Tag (Ortszeit des Geräts): Dez = Tag, nach Weihnachten bis Feb alles offen, sonst gesperrt
 function cur(){if(sim!==null)return sim;const d=new Date(),m=d.getMonth();return m===11?Math.min(d.getDate(),24):m<2?24:0}
 function wait(n){const c=cur();if(sim!==null||c>0)return n-c;const d=new Date();return Math.ceil((new Date(d.getFullYear(),11,1)-d)/864e5)+n-1}
