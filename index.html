@@ -19,32 +19,31 @@ body{background:#120d0a;color:#f9f0d7;font-family:Georgia,'Times New Roman',seri
  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
  -webkit-user-select:none;user-select:none;overflow-x:hidden}
 /* unscharfe Szene als Hintergrund für die Ränder */
-body::before{content:'';position:fixed;inset:-40px;background:url(images/scene.jpg) center/cover;filter:blur(24px) brightness(.45) saturate(1.2);z-index:-1}
+body::before{content:'';position:fixed;inset:-40px;background:url(images/scene.webp) center/cover;filter:blur(24px) brightness(.45) saturate(1.2);z-index:-1}
 /* Die Szene: Bild 558×1000, alle Positionen in Prozent davon */
 #stage{position:relative;container-type:inline-size;aspect-ratio:558/1000;
  width:min(100vw,calc((100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom))*.558));
  width:min(100vw,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))*.558));
- background:url(images/scene.jpg) center/100% 100%;box-shadow:0 0 60px #000c;overflow:hidden}
+ background:url(images/scene.webp) center/100% 100%;box-shadow:0 0 60px #000c;overflow:hidden}
 header{position:absolute;left:43%;right:1%;top:3.2%;text-align:center;pointer-events:none}
 h1{margin:0;font-weight:normal;font-size:6.4cqw;line-height:1.1;color:#ffe0a2;text-shadow:0 1px 3px #000,0 0 14px #ffc96c66}
 #sub{margin:1.4cqw 0 0;font-size:2.9cqw;color:#e4ecef;text-shadow:0 1px 3px #000}
-/* Kaminfeuer-Flackern */
-/* Flammen (Canvas) genau über der Kaminöffnung, Bild-px x 20–117, y 632–757 */
-#fire{position:absolute;left:3.6%;top:63.2%;width:17.4%;height:12.5%;pointer-events:none;mix-blend-mode:screen}
-/* warmer Lichtschein auf Raum und Boden */
-#glow{position:absolute;inset:0;pointer-events:none;mix-blend-mode:soft-light;
- background:radial-gradient(ellipse 42% 30% at 12% 70%,#ff8a2a,transparent 70%);animation:flick 1.7s infinite}
 /* Schnee und Sternschnuppen hinter den Fensterscheiben */
 #sky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-/* Lichterketten an Baum und Kranz */
+/* Lichterkette am Baum, Laternenschein in der Krippe */
 #lights{position:absolute;inset:0;pointer-events:none}
 .lt{position:absolute;width:1.5cqw;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);mix-blend-mode:screen;
  background:radial-gradient(circle,#fff 0,var(--c) 30%,color-mix(in srgb,var(--c) 35%,transparent) 55%,transparent 72%);
  animation:tw var(--d) ease-in-out var(--o) infinite alternate}
 @keyframes tw{0%{opacity:.12;transform:translate(-50%,-50%) scale(.7)}100%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}}
 .halo{position:absolute;border-radius:50%;transform:translate(-50%,-50%);mix-blend-mode:screen;animation:breathe 3s ease-in-out infinite alternate}
+.halo.flick{animation:flick 1.9s infinite}
 @keyframes breathe{from{opacity:.45}to{opacity:.9}}
 @keyframes flick{0%{opacity:.55}18%{opacity:.8}33%{opacity:.6}52%{opacity:.95}70%{opacity:.65}86%{opacity:.85}100%{opacity:.55}}
+/* Nummernschild über falsch gemalten Zahlen im Hintergrundbild (Farbe je Anhänger) */
+.fix{position:absolute;left:10%;right:10%;top:28%;bottom:14%;border-radius:14%;display:grid;place-items:center;
+ background:linear-gradient(var(--a),var(--b));box-shadow:0 0 3px 2px var(--a);
+ font-size:5.8cqw;font-variant-numeric:lining-nums;color:#c69a55;text-shadow:0 1px 1px #000a;line-height:1}
 /* Anhänger: unsichtbare Fläche über dem gemalten Anhänger */
 .door{position:absolute;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;perspective:400px}
 .tag{position:absolute;inset:0;display:block;clip-path:polygon(16% 0,84% 0,100% 11%,100% 100%,0 100%,0 11%);
@@ -87,7 +86,7 @@ figcaption{margin-top:14px;font-size:1.25rem;color:#ffe0a2}
 <body>
 <div id="stage">
  <header><h1>Omas Adventskalender</h1><p id="sub"></p></header>
- <div id="glow"></div><canvas id="fire"></canvas><div id="lights"></div><canvas id="sky"></canvas>
+ <div id="lights"></div><canvas id="sky"></canvas>
 </div>
 <div id="toast"></div>
 <div id="modal"><button id="x" aria-label="Schließen">✕</button><button class="nav" id="prev">‹</button><button class="nav" id="next">›</button>
@@ -99,10 +98,13 @@ const EXT=['jpg','gif','png','webp','jpeg','JPG','GIF','PNG'], IMG=(n,e)=>`image
 const CAPTIONS={}; // optional, z. B. {1:"Unser erster Schnee", 2:"..."}
 // Position der gemalten Anhänger im Bild (558×1000 px): x, y, Breite, Höhe
 const TAGS=[,
- [242,250,40,84],[289,245,42,84],[337,238,42,88],[390,232,42,88],[444,225,44,90],[500,218,44,92],
- [243,352,38,80],[289,348,40,82],[337,345,42,84],[390,340,42,86],[443,337,44,88],[500,333,44,90],
- [243,452,38,78],[289,450,40,80],[337,448,42,82],[390,446,42,84],[445,446,44,86],[500,445,44,88],
- [245,550,34,60],[290,550,40,82],[338,552,42,84],[391,555,42,84],[445,556,44,88],[500,556,44,90]];
+ [242,250,38,82],[290,245,36,82],[338,239,39,86],[391,234,40,85],[445,225,42,90],[501,220,42,87],
+ [242,352,37,80],[290,347,37,84],[338,346,38,81],[391,341,41,85],[445,336,42,86],[501,334,44,86],
+ [242,452,37,80],[290,450,37,82],[338,450,39,82],[391,448,41,84],[445,447,42,85],[500,445,46,88],
+ [242,552,37,78],[290,552,37,81],[338,552,39,84],[391,554,41,85],[445,555,42,87],[500,557,46,89]];
+// Im Hintergrundbild stehen auf diesen Anhängern falsche Zahlen – sie bekommen ein Schild in Anhängerfarbe
+const FIX={1:['#5d3321','#6a3d22'],2:['#232214','#2a2819'],3:['#753e27','#7c4522'],4:['#262016','#2e2918'],
+ 7:['#42311e','#40321d'],13:['#47361e','#463622'],19:['#3f2e1a','#3d2e1a']};
 const test=new URLSearchParams(location.search).has('test');
 let sim=null, opened=new Set(), shown=0, flipped=0; // flipped = gerade aufgeklappter Anhänger
 try{opened=new Set(JSON.parse(localStorage.getItem('oma-adv-opened')||'[]'))}catch(e){}
@@ -115,7 +117,7 @@ function setImg(img,n){let i=0;img.onerror=()=>{if(++i<EXT.length)img.src=IMG(n,
 const stage=$('#stage');
 for(let n=1;n<=24;n++){const [x,y,w,h]=TAGS[n],b=document.createElement('button');b.className='door';b.dataset.n=n;
  Object.assign(b.style,{left:x/5.58+'%',top:y/10+'%',width:w/5.58+'%',height:h/10+'%'});
- b.innerHTML=`<span class="tag"><img alt=""><b>${n}</b></span>`;b.setAttribute('aria-label','Türchen '+n);stage.append(b)}
+ b.innerHTML=(FIX[n]?`<span class="fix" style="--a:${FIX[n][0]};--b:${FIX[n][1]}">${n}</span>`:'')+`<span class="tag"><img alt=""><b>${n}</b></span>`;b.setAttribute('aria-label','Türchen '+n);stage.append(b)}
 function render(){const c=cur();
  stage.querySelectorAll('.door').forEach(b=>{const n=+b.dataset.n,lock=n>c,op=!lock&&n===flipped,img=b.querySelector('img');
   b.classList.toggle('locked',lock);b.classList.toggle('open',op);b.classList.toggle('today',n===c&&!opened.has(n));if(op&&!img.getAttribute('src'))setImg(img,n)});
@@ -149,29 +151,28 @@ if(test){document.body.classList.add('test-mode');const t=document.createElement
  const q=new URLSearchParams(location.search);if(q.has('day')){sim=+q.get('day');$('#tr').value=sim;$('#tv').textContent=sim;
   if(q.has('open'))for(let n=1;n<=sim;n++)if(n<sim)opened.add(n)}}
 render();setInterval(render,60000);document.addEventListener('visibilitychange',render);
-// Lichter an Baum und Kranz (Positionen in Bild-px 558×1000)
-{const L=$('#lights'),R=(a,b)=>a+Math.random()*(b-a),C=['#ffe6a0','#ffd27a','#fff3d0','#ffb347'],CW=['#ffe6a0','#ff6b5a','#ffd27a','#fff3d0'];
+// Lichter am Baum + Krippe (Positionen in Bild-px 558×1000)
+{const L=$('#lights'),R=(a,b)=>a+Math.random()*(b-a),C=['#ffe6a0','#ffd27a','#fff3d0','#ffb347'];
  const dot=(x,y,c,s=1)=>{const e=document.createElement('i');e.className='lt';
   Object.assign(e.style,{left:x/5.58+'%',top:y/10+'%',width:1.5*s+'cqw'});
   e.style.setProperty('--c',c);e.style.setProperty('--d',R(.8,2.2)+'s');e.style.setProperty('--o',-R(0,3)+'s');L.append(e)};
  const halo=(x,y,w,h,c)=>{const e=document.createElement('i');e.className='halo';
-  Object.assign(e.style,{left:x/5.58+'%',top:y/10+'%',width:w/5.58+'%',height:h/10+'%',background:`radial-gradient(closest-side,${c},transparent)`});L.append(e)};
- halo(198,480,150,300,'#ffc86a40');halo(72,345,130,150,'#ffcf7a30');halo(188,346,40,40,'#fff2b8aa');
- // Baum: Dreieck Spitze (188,368), unten y 610 von x 158 bis 240 – Lichter in Girlanden-Reihen
- for(let y=378;y<605;y+=11){const t=(y-368)/242,hw=t*44,cx=196+t*4;
-  for(let k=0,n=Math.max(1,Math.round(hw/9));k<n;k++)dot(cx-hw*.92+(2*hw*.92)*(k+R(.2,.8))/n,y+R(-4,4),C[Math.random()*4|0],R(.8,1.2))}
- // Kranz: Ring um (72,345)
- for(let i=0;i<22;i++){const a=i/22*Math.PI*2+R(-.08,.08),r=R(.8,1.05);dot(72+Math.cos(a)*38*r,345+Math.sin(a)*44*r,CW[i%4],R(.8,1.1))}
- dot(188,346,'#fff6c8',3.2)}
+  Object.assign(e.style,{left:x/5.58+'%',top:y/10+'%',width:w/5.58+'%',height:h/10+'%',background:`radial-gradient(closest-side,${c},transparent)`});L.append(e);return e};
+ halo(162,520,240,440,'#ffc86a38');halo(140,285,44,44,'#fff2b8aa');
+ halo(78,755,100,80,'#ffb24a66').classList.add('flick'); // Laternenschein im Stall
+ // Baum: Spitze (142,322), unten y 715 von x 62 bis 268 – Lichter in Girlanden-Reihen
+ for(let y=332;y<712;y+=12){const t=(y-322)/393,hw=t*103,cx=142+t*23;
+  for(let k=0,n=Math.max(1,Math.round(hw/11));k<n;k++)dot(cx-hw*.9+(2*hw*.9)*(k+R(.2,.8))/n,y+R(-5,5),C[Math.random()*4|0],R(.8,1.2))}
+ dot(140,285,'#fff6c8',3.2)}
 // Schnee vor dem Fenster + Sternschnuppen im oberen Fenster (Bild-px 558×1000)
 {const sc=$('#sky'),sx=sc.getContext('2d'),R=(a,b)=>a+Math.random()*(b-a);let k=1;
  function ssize(){const r=devicePixelRatio||1,w=sc.clientWidth;sc.width=w*r;sc.height=sc.clientHeight*r;k=w/558*r}
  ssize();addEventListener('resize',ssize);
  const poly=(p,pts)=>{p.moveTo(...pts[0]);pts.slice(1).forEach(q=>p.lineTo(...q));p.closePath();return p};
- // obere Scheibe (schräg), unten links (bis zum Sessel) und unten rechts; Fensterkreuz bei x 381–392 bleibt frei
- const UP=new Path2D();poly(UP,[[250,165],[365,0],[381,0],[381,174],[250,195]]);poly(UP,[[392,0],[558,0],[558,150],[392,172]]);
+ // obere Scheibe (schräg), unten links (ohne den Baum) und unten rechts; Fensterkreuz bei x 380–391 bleibt frei
+ const UP=new Path2D();poly(UP,[[250,165],[365,0],[379,0],[379,174],[250,195]]);poly(UP,[[391,0],[558,0],[558,150],[391,172]]);
  const PANES=new Path2D();PANES.addPath(UP);
- poly(PANES,[[248,232],[381,218],[381,612],[248,612]]);poly(PANES,[[392,217],[558,200],[558,700],[392,700]]);
+ poly(PANES,[[248,232],[379,218],[379,690],[274,690],[264,645],[252,595],[248,595]]);poly(PANES,[[391,217],[558,200],[558,705],[391,692]]);
  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,F=[];
  for(let i=0;i<(calm?30:140);i++)F.push({x:R(240,560),y:R(0,700),r:R(.9,2.3),v:R(.3,.9),p:R(0,6)});
  let star=null,next=performance.now()+R(1200,2500);
@@ -190,27 +191,6 @@ render();setInterval(render,60000);document.addEventListener('visibilitychange',
   // Anhänger aussparen, damit der Schnee dahinter fällt
   sx.globalCompositeOperation='destination-out';for(let n=1;n<=24;n++){const [x,y,w,h]=TAGS[n];sx.fillRect(x-2,y-2,w+4,h+4)}
   sx.globalCompositeOperation='source-over';requestAnimationFrame(frame)})(0)}
-// Kaminfeuer: aufsteigende Flammen-Partikel
-const fc=$('#fire'),fx=fc.getContext('2d');let FW,FH;
-function fsize(){const r=devicePixelRatio||1;FW=fc.clientWidth;FH=fc.clientHeight;fc.width=FW*r;fc.height=FH*r;fx.setTransform(r,0,0,r,0,0)}
-fsize();addEventListener('resize',fsize);
-const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,P=[];
-// Glut liegt links-mittig (wie im Bild); Flammen steigen von den Scheiten auf
-function spawn(){const u=Math.random(),c=.42;P.push({x:FW*(.06+.8*u),y:FH*(.78+Math.random()*.12),
- vx:(Math.random()-.5)*.3,vy:-(.5+Math.random()*.7)*FH/100,r:FW*(.06+Math.random()*.08)*(1.1-Math.abs(u-c)),life:0,max:35+Math.random()*35})}
-let fl=1;
-(function burn(){fx.clearRect(0,0,FW,FH);fx.globalCompositeOperation='lighter';
- fl+=(.7+Math.random()*.6-fl)*.15;const hg=fx.createRadialGradient(FW*.4,FH*.8,0,FW*.4,FH*.8,FW*.6);hg.addColorStop(0,`rgba(255,120,30,${.3*fl})`);hg.addColorStop(1,'rgba(255,120,30,0)');
- fx.fillStyle=hg;fx.fillRect(0,0,FW,FH);
- for(let i=0;i<(calm?1:5);i++)spawn();
- for(let i=P.length-1;i>=0;i--){const p=P[i],t=p.life/p.max;p.life++;p.x+=p.vx+Math.sin((p.life+i)*.25)*.15;p.y+=p.vy;
-  if(t>=1){P.splice(i,1);continue}
-  const r=p.r*(1-t*.7),g=fx.createRadialGradient(p.x,p.y,0,p.x,p.y,r),a=(1-t)*.8*fl;
-  g.addColorStop(0,`rgba(255,${230-150*t|0},${120-120*t|0},${a})`);g.addColorStop(.5,`rgba(255,${120-90*t|0},20,${a*.5})`);g.addColorStop(1,'rgba(200,30,0,0)');
-  fx.fillStyle=g;fx.beginPath();fx.arc(p.x,p.y,r,0,7);fx.fill()}
- // gelegentliche Funken
- if(Math.random()<.06)P.push({x:FW*(.3+Math.random()*.4),y:FH*.85,vx:(Math.random()-.5)*.6,vy:-FH/55,r:1.2,life:0,max:30});
- requestAnimationFrame(burn)})();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 })();
 </script>
